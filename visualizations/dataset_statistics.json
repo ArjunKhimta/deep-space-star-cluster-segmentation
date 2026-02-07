@@ -1,0 +1,29 @@
+{
+  "train": {
+    "images": 7486,
+    "labels": 7486,
+    "annotations": 9196,
+    "class_counts": {
+      "0": 9196,
+      "1": 0
+    }
+  },
+  "val": {
+    "images": 469,
+    "labels": 469,
+    "annotations": 624,
+    "class_counts": {
+      "0": 624,
+      "1": 0
+    }
+  },
+  "test": {
+    "images": 466,
+    "labels": 466,
+    "annotations": 599,
+    "class_counts": {
+      "0": 599,
+      "1": 0
+    }
+  }
+}

@@ -1,0 +1,22 @@
+# Virtual environment
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# ML model files
+*.pt
+*.pth
+
+# Training outputs
+runs/
+predictions/
+evaluation_results/
+training*.log
+
+# OS files
+.DS_Store
+
+# Editor settings
+.vscode/

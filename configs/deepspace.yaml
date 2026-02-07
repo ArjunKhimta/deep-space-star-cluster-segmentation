@@ -1,0 +1,15 @@
+# Star Cluster Segmentation Configuration
+# Dataset configuration
+path: ../data  # Dataset root directory
+train: images/train  # Train images (relative to 'path')
+val: images/val      # Val images (relative to 'path')
+test: images/test    # Test images (relative to 'path')
+
+# Label directories (relative to 'path')
+train_labels: labels/train
+val_labels: labels/val
+test_labels: labels/test
+
+# Classes
+nc: 2  # number of classes
+names: ['star_cluster', 'background']
