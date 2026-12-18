@@ -38,3 +38,10 @@ backend/.env
 .DS_Store
 .vscode/
 .idea/
+
+# Split dataset copies and third-party checkouts
+outputs/
+Augmented-DeepSpaceYolo/
+
+# Ultralytics run folders
+YOLOv8/

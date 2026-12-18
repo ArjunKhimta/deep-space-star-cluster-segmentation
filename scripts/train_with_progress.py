@@ -7,7 +7,7 @@ from tqdm import tqdm
 def train():
     cmd = [
         sys.executable, "src/train.py",
-        "--config", "configs/deepspace_improved.yaml"
+        "--config", "configs/deepspace.yaml"
     ]
 
     process = subprocess.Popen(
@@ -57,7 +57,7 @@ def train():
 
     if process.returncode == 0:
         print("\nTraining complete!")
-        print("Weights saved to: runs/detect/train6/weights/best.pt")
+        print("Weights saved under star_cluster_segmentation/<run name>/weights/ (see the log above)")
     else:
         print("\nTraining failed.")
 

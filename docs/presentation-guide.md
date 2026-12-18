@@ -1,7 +1,7 @@
 ## Star Cluster YOLO — Presentation Guide (VS Code)
 
 ### 1) Open in VS Code
-- File → Open Folder → select `star-cluster-yolo`
+- File → Open Folder → select `deep-space-star-cluster-segmentation`
 - Install the “Python” extension (if prompted)
 
 ### 2) Create/Select Python venv
@@ -18,12 +18,11 @@
 - Images: `data/images/{train,val,test}`
 - Labels: `data/labels/{train,val,test}`
 - YAML: `configs/deepspace.yaml` should contain:
+  - `path: ./data`
   - `train: images/train`
   - `val: images/val`
   - `test: images/test`
-  - `train_labels: labels/train`
-  - `val_labels: labels/val`
-  - `test_labels: labels/test`
+  - `nc: 1` and `names: ['star_cluster']`
 
 ### 4) Generate visuals (live demo)
 - Dataset overview:

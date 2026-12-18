@@ -1,261 +1,273 @@
-# Star Cluster Segmentation Project
+<div align="center">
 
-A computer vision and machine learning project for automatically detecting and segmenting star clusters in astronomical images using YOLOv8.
+# 🌌 Deep-Space Star Cluster Detection
 
-## Quickstart (web app)
+**A YOLOv8 pipeline and web app that finds star clusters and other deep-sky objects in telescope images, with dataset tooling, training tuned for an 8 GB Apple silicon Mac, a FastAPI backend, and a React frontend.**
 
-```bash
-git clone <your-repo-url>
-cd star-cluster-yolo
-docker compose up --build
-```
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![Ultralytics YOLOv8](https://img.shields.io/badge/Ultralytics-YOLOv8-111F68)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
-Open http://localhost:5173, upload a deep-space image, and view the detected star clusters with bounding boxes and confidence scores. Backend API runs at http://localhost:8000.
+</div>
 
-> First run downloads the base model and builds containers — give it a few minutes. Set `MODEL_PATH` in `backend/.env` to point at your own trained weights (defaults to `star_cluster_segmentation/exp7/weights/best.pt`).
+---
 
-## Project Overview
+## Table of Contents
 
-This project aims to automate the identification and segmentation of star clusters in astronomical images, helping astronomers:
+- [Overview](#overview)
+- [Features](#features)
+- [Quickstart: Web App](#quickstart-web-app)
+- [Project Structure](#project-structure)
+- [Dataset](#dataset)
+- [Training](#training)
+- [Results](#results)
+- [Command-Line Tools](#command-line-tools)
+- [API Reference](#api-reference)
+- [Roadmap](#roadmap)
+- [Acknowledgements](#acknowledgements)
+- [License](#license)
 
-1. **Catalog clusters quickly** from telescope images
-2. **Study cluster properties** (size, density, brightness, age distribution)
-3. **Assist in large-scale surveys** where manual labeling is impossible
+## Overview
+
+Modern sky surveys and smart telescopes produce far more images than astronomers can inspect by hand. This project trains a **YOLOv8 detector** to localise star clusters automatically, and serves it through a web app:
+
+1. Upload a telescope image.
+2. Choose a confidence threshold.
+3. Get the image back with every detected cluster boxed and scored, plus a downloadable JSON of the detections.
+
+The dataset's labels are bounding boxes, so the model is trained as a **single-class detector** (`star_cluster`). Turning the boxes into pixel masks for true segmentation is on the [roadmap](#roadmap).
 
 ## Features
 
-- **Instance Segmentation**: Uses YOLOv8 for precise star cluster segmentation
-- **Multi-class Detection**: Detects star clusters and background regions
-- **Comprehensive Evaluation**: Detailed performance metrics and visualizations
-- **Easy-to-use Scripts**: Modular scripts for training, prediction, and evaluation
-- **Dataset Management**: Tools for dataset splitting and visualization
+- 🔭 **YOLOv8 training**: one YAML config holds every hyperparameter and augmentation, and dataset paths resolve from the project root
+- 🍎 **Apple silicon support**: trains on MPS, with batch size and epochs tuned so a run fits in 8 GB of unified memory
+- 🌐 **Web app**: React + Vite + Tailwind frontend with upload, results and metrics pages
+- ⚡ **FastAPI backend**: prediction with per-request confidence and IoU thresholds, an annotated PNG response, and detections in JSON
+- 🐳 **One-command deployment**: Docker Compose runs both services, with nginx proxying `/api` to the backend
+- 📊 **Evaluation suite**: Ultralytics validation, plus an independent IoU-matching evaluator for precision, recall and F1
+- 🗂️ **Dataset tooling**: a reproducible train/val/test splitter, a statistics dashboard and annotated sample grids
 
-## Dataset
+## Quickstart: Web App
 
-This project uses the **Augmented DeepSpace YOLO** dataset from: https://github.com/Leo-Thomas/Augmented-DeepSpaceYolo
+You need Docker and a trained weights file. Train one first (see [Training](#training)), or point `MODEL_PATH` at your own weights.
 
-The dataset contains:
-- Astronomical images with star clusters
-- YOLO format annotations
-- Train/validation/test splits
-
-## Installation
-
-### Prerequisites
-
-- Python 3.8 or higher
-- CUDA-compatible GPU (recommended for training)
-- Git
-
-### Setup
-
-1. **Clone the repository**:
 ```bash
-git clone <your-repo-url>
-cd star-cluster-yolo
+git clone https://github.com/ArjunKhimta/deep-space-star-cluster-segmentation.git
+cd deep-space-star-cluster-segmentation
+docker compose up --build
 ```
 
-2. **Create a virtual environment** (recommended):
+- Frontend: <http://localhost:5173>
+- Backend API: <http://localhost:8000> (interactive docs at `/docs`)
+
+The backend loads `star_cluster_segmentation/exp7/weights/best.pt` by default and mounts the `star_cluster_segmentation/` and `evaluation_results/` folders read-only. To use other weights, copy `backend/.env.example` to `backend/.env` and set `MODEL_PATH`.
+
+<details>
+<summary><b>Running without Docker</b></summary>
+
 ```bash
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+# Backend (from the repository root)
+pip install -r backend/requirements.txt
+uvicorn backend.main:app --port 8000
+
+# Frontend (in a second terminal)
+cd frontend
+npm ci
+npm run dev
 ```
 
-3. **Install dependencies**:
-```bash
-pip install -r requirements.txt
-```
-
-4. **Download the dataset**:
-```bash
-# Clone the dataset repository
-git clone https://github.com/Leo-Thomas/Augmented-DeepSpaceYolo.git
-# Copy or link the data to the data/ directory
-```
+</details>
 
 ## Project Structure
 
 ```
-star-cluster-yolo/
-├── configs/
-│   └── deepspace.yaml          # Training configuration
-├── data/                       # Dataset directory
-│   ├── images/
-│   │   ├── train/             # Training images
-│   │   ├── val/               # Validation images
-│   │   └── test/              # Test images
-│   └── labels/
-│       ├── train/             # Training labels
-│       ├── val/               # Validation labels
-│       └── test/              # Test labels
+deep-space-star-cluster-segmentation/
+├── backend/
+│   ├── main.py                  # FastAPI app: /health, /predict, /metrics, /models
+│   ├── requirements.txt
+│   ├── Dockerfile
+│   └── .env.example             # MODEL_PATH, thresholds, CORS origins
+│
+├── frontend/                    # React 19 + Vite + Tailwind
+│   ├── src/pages/               # UploadPage, ResultsPage, MetricsPage
+│   ├── src/api/client.js        # Calls the backend through /api
+│   ├── nginx.conf               # Serves the build, proxies /api to the backend
+│   └── Dockerfile
+│
 ├── src/
-│   ├── train.py               # Training script
-│   ├── predict.py             # Prediction script (also imported by backend)
-│   ├── evaluate.py            # Evaluation script
-│   ├── split_dataset.py       # Dataset splitting script
-│   └── visualize_samples.py   # Visualization script
-├── backend/                   # FastAPI inference API
-├── frontend/                  # React + Vite web UI
-├── docker-compose.yml         # `docker compose up` runs backend + frontend
-├── requirements.txt           # Python dependencies
-└── README.md                  # This file
+│   ├── train.py                 # YOLOv8 training driven by the YAML config
+│   ├── predict.py               # StarClusterPredictor: single image or batch -> annotated images + JSON
+│   ├── evaluate.py              # Ultralytics validation, JSON report, PR curve, confusion matrix
+│   ├── evaluate_improved.py     # Detection-mode evaluation (writes the report the web app shows)
+│   ├── calculate_metrics_from_predictions.py  # IoU-matching precision/recall/F1 from saved predictions
+│   ├── split_dataset.py         # Reproducible train/val/test split with validation
+│   └── visualize_samples.py     # Dataset dashboard and annotated sample grids
+│
+├── configs/
+│   └── deepspace.yaml           # The single training config: dataset, model, hyperparameters, augmentation
+│
+├── scripts/
+│   ├── train_with_progress.py   # Runs training with a tqdm progress bar
+│   ├── setup_project.py         # Creates a venv, installs dependencies, prepares data/
+│   └── view_graphs.py           # Shows the evaluation plots side by side
+│
+├── results/                     # Committed reference outputs
+│   ├── dataset/                 # Dataset statistics and label distribution plots
+│   └── baseline-detection/      # The 2-epoch baseline run: settings, metrics CSV, curves
+│
+├── docs/presentation-guide.md   # Step-by-step live-demo script
+├── run.py                       # One-command runner: setup | split | visualize | train | predict | evaluate
+├── docker-compose.yml
+├── requirements.txt
+└── LICENSE
 ```
 
-## Usage
+Folders created at runtime and kept out of git: `data/`, `outputs/`, `star_cluster_segmentation/` (training runs), `predictions/`, `evaluation_results/`, `visualizations/`.
 
-### 1. Dataset Preparation
+## Dataset
 
-If your dataset is not already split, use the dataset splitting script:
+The project uses **[Augmented-DeepSpaceYolo](https://github.com/Leo-Thomas/Augmented-DeepSpaceYolo)**, an augmented version of DeepSpaceYoloDataset. It contains 608×608 smart-telescope images with YOLO-format box labels and augmentations covering crop, rotation, brightness, blur and noise. The images are hosted on Google Drive; the link is in the dataset's README.
 
-```bash
-python src/split_dataset.py \
-    --source /path/to/your/dataset \
-    --output data \
-    --train 0.7 \
-    --val 0.2 \
-    --test 0.1 \
-    --validate
+| Split | Images | Annotations |
+|---|---:|---:|
+| Train | 7,486 | 9,196 |
+| Val | 469 | 624 |
+| Test | 466 | 599 |
+| **Total** | **8,421** | **10,419** |
+
+Arrange the data like this:
+
+```
+data/
+├── images/{train,val,test}/
+└── labels/{train,val,test}/
 ```
 
-### 2. Dataset Visualization
-
-Explore your dataset with the visualization script:
+To split an unsplit folder (labels may sit next to the images or in a parallel `labels/` tree):
 
 ```bash
-# Create dataset overview
-python src/visualize_samples.py --data data --overview
-
-# Visualize random samples
-python src/visualize_samples.py --data data --split train --samples 10
-
-# Visualize a single image
-python src/visualize_samples.py --data data --single data/images/train/sample.jpg
+python src/split_dataset.py --source /path/to/dataset --output data --train 0.7 --val 0.2 --test 0.1 --validate
 ```
 
-### 3. Training
+<details>
+<summary><b>Dataset overview and label distribution</b></summary>
 
-Train the star cluster segmentation model:
+![Dataset overview](results/dataset/dataset_overview.png)
+
+![Label distribution](results/dataset/label_distribution.jpg)
+
+</details>
+
+## Training
 
 ```bash
+python -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+
 python src/train.py --config configs/deepspace.yaml
+# or, with a progress bar:
+python scripts/train_with_progress.py
 ```
 
-Training options:
-- `--config`: Path to configuration file
-- `--resume`: Resume training from last checkpoint
+Runs are saved in `star_cluster_segmentation/<run name>/`, with `weights/best.pt`, curves and `results.csv`.
 
-### 4. Evaluation
+The settings in `configs/deepspace.yaml`:
 
-Evaluate the trained model:
+| Setting | Value | Why |
+|---|---|---|
+| Model | `yolov8n.pt`, detection, 1 class | The labels are boxes; the nano model fits a laptop |
+| Device | `mps` | Apple silicon GPU (`''` for auto, `cpu` to force the CPU) |
+| Batch / epochs | 4 / 50 | Batch 8 was killed by macOS memory pressure around epoch 7 on an 8 GB Mac |
+| Image size | 640 | |
+| Optimiser | AdamW, lr0 0.001, final lr factor 0.01, cosine schedule, 3 warm-up epochs | |
+| Augmentation | Mosaic (off for the last 10 epochs), HSV jitter, translate 0.1, scale 0.5, horizontal flip 0.5 | |
+| Reproducibility | `seed: 0`, `deterministic: true` | |
+
+## Results
+
+### Baseline: 2-epoch detection run
+
+A short CPU run (YOLOv8n, 2 epochs, batch 16, AdamW lr0 0.001) established the baseline. Its full settings and per-epoch metrics are in [`results/baseline-detection/`](results/baseline-detection).
+
+| Epoch | Precision | Recall | mAP50 | mAP50-95 |
+|---:|---:|---:|---:|---:|
+| 1 | 0.297 | 0.178 | 0.150 | 0.070 |
+| 2 | 0.251 | 0.270 | **0.204** | **0.098** |
+
+Every training and validation loss was still falling at epoch 2, so this is a starting point, not a converged model. The full 50-epoch run in `configs/deepspace.yaml` is the next step.
+
+| Training curves | Precision-recall curve |
+|---|---|
+| ![results](results/baseline-detection/results.png) | ![PR curve](results/baseline-detection/BoxPR_curve.png) |
+
+<details>
+<summary><b>Predictions on a validation batch and the confusion matrix</b></summary>
+
+![Validation predictions](results/baseline-detection/val_batch1_pred.jpg)
+
+![Confusion matrix](results/baseline-detection/confusion_matrix.png)
+
+</details>
+
+## Command-Line Tools
+
+Run these from the repository root.
 
 ```bash
-python src/evaluate.py \
-    --model runs/segment/train/exp/weights/best.pt \
-    --data configs/deepspace.yaml \
-    --output evaluation_results
+# Explore the data
+python src/visualize_samples.py --data data --overview
+python src/visualize_samples.py --data data --split train --samples 9
+
+# Predict on one image or a folder
+python src/predict.py --model star_cluster_segmentation/<run>/weights/best.pt --source path/to/image.jpg --output predictions --visualize
+python src/predict.py --model star_cluster_segmentation/<run>/weights/best.pt --source data/images/test --output predictions
+
+# Evaluate (the web app's metrics page reads evaluation_results/evaluation_report.json)
+python src/evaluate_improved.py --model star_cluster_segmentation/<run>/weights/best.pt --data configs/deepspace.yaml
+python src/calculate_metrics_from_predictions.py     # IoU matching on predictions/ vs data/labels/test
+python scripts/view_graphs.py
+
+# Or use the runner for any of the above
+python run.py train --config configs/deepspace.yaml
 ```
 
-### 5. Prediction
+## API Reference
 
-Make predictions on new images:
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/health` | Status and the loaded model path |
+| `POST` | `/predict` | Multipart `file` (an image), optional `conf` and `iou` query parameters (0 to 1). Returns the annotated PNG, with the detections as JSON in the `X-Detections` header and their count in `X-Detection-Count` |
+| `GET` | `/metrics` | The last evaluation report, or `available: false` if none exists yet |
+| `GET` | `/models` | Trained weights found in the project, with the active one marked |
 
 ```bash
-# Single image
-python src/predict.py \
-    --model runs/segment/train/exp/weights/best.pt \
-    --source path/to/image.jpg \
-    --output predictions \
-    --visualize
-
-# Batch of images
-python src/predict.py \
-    --model runs/segment/train/exp/weights/best.pt \
-    --source path/to/images/directory \
-    --output predictions
+curl -F "file=@image.jpg" "http://localhost:8000/predict?conf=0.3" -o annotated.png -D headers.txt
 ```
 
-## Configuration
+## Roadmap
 
-The training configuration is in `configs/deepspace.yaml`. Key parameters:
+- [ ] Complete the 50-epoch MPS training run and publish its metrics
+- [ ] Derive pixel masks from the box labels with SAM (`auto_annotate`) and train `yolov8n-seg` for true segmentation
+- [ ] Separate classes for star clusters, nebulae and galaxies
+- [ ] Larger backbones (`yolov8s`/`m`) trained on a GPU
+- [ ] FITS input support for raw survey data
 
-- **Model**: Choose from `yolov8n-seg.pt`, `yolov8s-seg.pt`, `yolov8m-seg.pt`, `yolov8l-seg.pt`, `yolov8x-seg.pt`
-- **Training**: Epochs, batch size, learning rate, etc.
-- **Data Augmentation**: HSV, rotation, scaling, etc.
-- **Classes**: `star_cluster` (class 0) and `background` (class 1)
+## Acknowledgements
 
-## Model Performance
-
-The model provides:
-- **mAP50**: Mean Average Precision at IoU=0.5
-- **mAP50-95**: Mean Average Precision across IoU thresholds
-- **Precision**: Precision of detections
-- **Recall**: Recall of detections
-- **F1-Score**: Harmonic mean of precision and recall
-
-## Output Files
-
-### Training Output
-- `runs/segment/train/exp/weights/best.pt`: Best model weights
-- `runs/segment/train/exp/weights/last.pt`: Last model weights
-- Training logs and metrics
-
-### Prediction Output
-- Annotated images with bounding boxes and masks
-- JSON files with detailed prediction results
-- Visualization plots
-
-### Evaluation Output
-- Comprehensive evaluation report (JSON)
-- Performance plots and metrics
-- Confusion matrix
-
-## Troubleshooting
-
-### Common Issues
-
-1. **CUDA out of memory**: Reduce batch size in config
-2. **Dataset not found**: Check data directory structure
-3. **Missing dependencies**: Install requirements.txt
-4. **Poor performance**: Check dataset quality and annotations
-
-### Performance Tips
-
-1. **Use GPU**: Ensure CUDA is properly installed
-2. **Data augmentation**: Adjust augmentation parameters in config
-3. **Model size**: Use larger models (yolov8l-seg.pt, yolov8x-seg.pt) for better accuracy
-4. **Training time**: More epochs generally improve performance
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
+- [Ultralytics](https://github.com/ultralytics/ultralytics) for YOLOv8
+- [Augmented-DeepSpaceYolo](https://github.com/Leo-Thomas/Augmented-DeepSpaceYolo) for the dataset. See [*Deep Sky Object Detection in Astronomical Imagery Using YOLO Models: A Comparative Assessment*](https://link.springer.com/article/10.1007/s00521-025-11223-4) and [*DeepSpaceYoloDataset: Annotated Astronomical Images Captured with Smart Telescopes*](https://www.mdpi.com/2306-5729/9/1/12).
 
 ## License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+The code in this repository is released under the [MIT License](LICENSE). The Augmented-DeepSpaceYolo dataset is distributed by its authors under its own license (GPL-3.0).
 
-## Acknowledgments
+---
 
-- **Ultralytics**: For the YOLOv8 framework
-- **Leo Thomas**: For the Augmented DeepSpace YOLO dataset
-- **Astronomical community**: For inspiration and use cases
+<div align="center">
 
-## Citation
+Built by **Arjun Singh Khimta** · [GitHub](https://github.com/ArjunKhimta) · [LinkedIn](https://www.linkedin.com/in/arjunsinghkhimta)
 
-If you use this project in your research, please cite:
-
-```bibtex
-@software{star_cluster_segmentation,
-  title={Star Cluster Segmentation using YOLOv8},
-  author={Your Name},
-  year={2024},
-  url={https://github.com/your-username/star-cluster-yolo}
-}
-```
-
-## Contact
-
-For questions or support, please open an issue on GitHub or contact the maintainers.
+</div>

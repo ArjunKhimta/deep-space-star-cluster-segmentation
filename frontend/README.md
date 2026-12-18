@@ -1,16 +1,18 @@
-# React + Vite
+# Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 + Vite + Tailwind CSS interface for the star cluster detector. It talks to the FastAPI backend through `/api` (proxied by Vite in development and by nginx in Docker).
 
-Currently, two official plugins are available:
+| Page | Route | What it does |
+|---|---|---|
+| Upload | `/` | Pick an image and a confidence threshold, then run detection |
+| Results | `/results` | Annotated image, detections table, downloads (PNG and JSON) |
+| Metrics | `/metrics` | Precision, recall, mAP50 and mAP50-95 from the last evaluation report |
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm ci
+npm run dev      # http://localhost:5173, expects the backend on http://localhost:8000
+npm run build    # production build in dist/
+npm run lint
+```
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+In Docker the app is built and served by nginx; see the root `docker-compose.yml`.

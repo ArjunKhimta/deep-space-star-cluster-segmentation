@@ -68,7 +68,7 @@ def main():
     # Execute the requested command
     if args.command == 'setup':
         print("Setting up the project...")
-        success = run_command(f"{python_cmd} setup.py", "Project setup")
+        success = run_command(f"{python_cmd} scripts/setup_project.py", "Project setup")
         
     elif args.command == 'train':
         print("Starting training...")
