@@ -1,22 +1,40 @@
-# Virtual environment
+# Environments
 venv/
+.venv/
+*.egg-info/
 
-# Python cache
+# Python
 __pycache__/
 *.pyc
+*.pyo
 
-# ML model files
+# Node / frontend
+node_modules/
+frontend/dist/
+
+# Models & training artifacts
 *.pt
 *.pth
-
-# Training outputs
+star_cluster_segmentation/
 runs/
 predictions/
 evaluation_results/
-training*.log
+visualizations/
+sample_outputs/
 
-# OS files
+# Datasets (kept local, not committed)
+data/
+raw_data/
+
+# Logs
+*.log
+
+# Local config
+.env
+.env.local
+backend/.env
+
+# OS / editor
 .DS_Store
-
-# Editor settings
 .vscode/
+.idea/

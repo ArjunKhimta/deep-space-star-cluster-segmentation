@@ -63,14 +63,16 @@ def main():
         print("  venv\\Scripts\\activate     # On Windows")
         print()
     
+    python_cmd = sys.executable
+    
     # Execute the requested command
     if args.command == 'setup':
         print("Setting up the project...")
-        success = run_command("python setup.py", "Project setup")
+        success = run_command(f"{python_cmd} setup.py", "Project setup")
         
     elif args.command == 'train':
         print("Starting training...")
-        cmd = f"python src/train.py --config {args.config}"
+        cmd = f"{python_cmd} src/train.py --config {args.config}"
         success = run_command(cmd, "Model training")
         
     elif args.command == 'predict':
@@ -82,7 +84,7 @@ def main():
             sys.exit(1)
         
         print("Running prediction...")
-        cmd = f"python src/predict.py --model {args.model} --source {args.source} --output {args.output}"
+        cmd = f"{python_cmd} src/predict.py --model {args.model} --source {args.source} --output {args.output}"
         success = run_command(cmd, "Prediction")
         
     elif args.command == 'evaluate':
@@ -91,17 +93,17 @@ def main():
             sys.exit(1)
         
         print("Running evaluation...")
-        cmd = f"python src/evaluate.py --model {args.model} --data {args.config} --output {args.output}"
+        cmd = f"{python_cmd} src/evaluate.py --model {args.model} --data {args.config} --output {args.output}"
         success = run_command(cmd, "Evaluation")
         
     elif args.command == 'visualize':
         print("Creating visualizations...")
-        cmd = f"python src/visualize_samples.py --data {args.data} --split {args.split} --samples {args.samples} --output {args.output}"
+        cmd = f"{python_cmd} src/visualize_samples.py --data {args.data} --split {args.split} --samples {args.samples} --output {args.output}"
         success = run_command(cmd, "Visualization")
         
     elif args.command == 'split':
         print("Splitting dataset...")
-        cmd = f"python src/split_dataset.py --source {args.data} --output {args.output} --validate"
+        cmd = f"{python_cmd} src/split_dataset.py --source {args.data} --output {args.output} --validate"
         success = run_command(cmd, "Dataset splitting")
     
     if not success:

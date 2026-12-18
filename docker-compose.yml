@@ -1,0 +1,28 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      MODEL_PATH:     ${MODEL_PATH:-star_cluster_segmentation/exp7/weights/best.pt}
+      CONF_THRESHOLD: ${CONF_THRESHOLD:-0.25}
+      IOU_THRESHOLD:  ${IOU_THRESHOLD:-0.45}
+      CORS_ORIGINS:   ${CORS_ORIGINS:-http://localhost:5173}
+    volumes:
+      # Mount trained weights and evaluation results read-only.
+      # Update these paths if you keep models or reports elsewhere.
+      - ./star_cluster_segmentation:/app/star_cluster_segmentation:ro
+      - ./evaluation_results:/app/evaluation_results:ro
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    restart: unless-stopped

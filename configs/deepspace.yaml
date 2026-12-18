@@ -1,15 +1,68 @@
-# Star Cluster Segmentation Configuration
-# Dataset configuration
-path: ../data  # Dataset root directory
-train: images/train  # Train images (relative to 'path')
-val: images/val      # Val images (relative to 'path')
-test: images/test    # Test images (relative to 'path')
+# Star Cluster Segmentation — canonical config
+# Single source of truth for training. Override via env or CLI flags only when experimenting.
 
-# Label directories (relative to 'path')
-train_labels: labels/train
-val_labels: labels/val
-test_labels: labels/test
+# ── Dataset ──────────────────────────────────────────────────────────────────
+# `path` is relative to the project root. src/train.py resolves it to an
+# absolute path before handing to Ultralytics (Ultralytics otherwise resolves
+# relative paths against ~/datasets, which is not what we want).
+path: ./data
+train: images/train
+val: images/val
+test: images/test
 
-# Classes
-nc: 2  # number of classes
-names: ['star_cluster', 'background']
+nc: 1
+names: ['star_cluster']
+
+# ── Model ────────────────────────────────────────────────────────────────────
+# Dataset labels are bounding-box format (5 numbers per line), so we train a
+# detector. To upgrade to true pixel masks, run SAM via Ultralytics'
+# auto_annotate to derive polygons from the existing boxes, then switch
+# model→yolov8n-seg.pt and task→segment.
+model: yolov8n.pt
+task: detect
+
+# ── Training ─────────────────────────────────────────────────────────────────
+epochs: 50              # 8GB Mac killed batch=8 around epoch 7 (jetsam OOM); halved batch + reduced epochs for ~17h fit
+batch_size: 4           # 8GB unified RAM is tight; batch=8 trips macOS memory pressure killer mid-run
+imgsz: 640
+device: 'mps'           # 'mps' for Apple silicon GPU; '' = auto; 'cpu' to force CPU
+project: star_cluster_segmentation
+name: exp
+exist_ok: false
+pretrained: true
+optimizer: AdamW
+lr0: 0.001
+lrf: 0.01
+momentum: 0.937
+weight_decay: 0.0005
+warmup_epochs: 3.0
+warmup_momentum: 0.8
+warmup_bias_lr: 0.1
+cos_lr: true
+close_mosaic: 10
+amp: true
+seed: 0
+deterministic: true
+run_validation: true
+save_period: -1         # -1 = save best + last only
+verbose: true
+
+# Loss weights (Ultralytics defaults work well for this dataset)
+box: 7.5
+cls: 0.5
+dfl: 1.5
+
+# ── Augmentation ─────────────────────────────────────────────────────────────
+hsv_h: 0.015
+hsv_s: 0.7
+hsv_v: 0.4
+degrees: 0.0
+translate: 0.1
+scale: 0.5
+shear: 0.0
+perspective: 0.0
+flipud: 0.0
+fliplr: 0.5
+mosaic: 1.0
+mixup: 0.0
+copy_paste: 0.0

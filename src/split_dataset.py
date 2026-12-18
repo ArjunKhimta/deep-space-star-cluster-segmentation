@@ -74,12 +74,34 @@ class DatasetSplitter:
             for image_file in image_files:
                 # Look for corresponding label file
                 label_file = None
-                for label_ext in label_extensions:
-                    potential_label = image_file.with_suffix(label_ext)
-                    if potential_label.exists():
-                        label_file = potential_label
-                        break
                 
+                # Check typical YOLO structure: path/to/images/train/img.jpg -> path/to/labels/train/img.txt
+                # or path/to/images/img.jpg -> path/to/labels/img.txt
+                try:
+                    rel_path = image_file.relative_to(self.source_dir)
+                    # If 'images' is in the relative path, replace the first occurrence with 'labels'
+                    parts = list(rel_path.parts)
+                    if 'images' in parts:
+                        idx = parts.index('images')
+                        parts[idx] = 'labels'
+                        
+                        # Check each possible extension
+                        for label_ext in label_extensions:
+                            potential_label = self.source_dir.joinpath(*parts).with_suffix(label_ext)
+                            if potential_label.exists():
+                                label_file = potential_label
+                                break
+                except ValueError:
+                    pass
+                
+                # If not found in the typical structure, check next to the image
+                if not label_file:
+                    for label_ext in label_extensions:
+                        potential_label = image_file.with_suffix(label_ext)
+                        if potential_label.exists():
+                            label_file = potential_label
+                            break
+                            
                 if label_file and label_file.exists():
                     pairs.append((image_file, label_file))
                 else:

@@ -2,6 +2,18 @@
 
 A computer vision and machine learning project for automatically detecting and segmenting star clusters in astronomical images using YOLOv8.
 
+## Quickstart (web app)
+
+```bash
+git clone <your-repo-url>
+cd star-cluster-yolo
+docker compose up --build
+```
+
+Open http://localhost:5173, upload a deep-space image, and view the detected star clusters with bounding boxes and confidence scores. Backend API runs at http://localhost:8000.
+
+> First run downloads the base model and builds containers — give it a few minutes. Set `MODEL_PATH` in `backend/.env` to point at your own trained weights (defaults to `star_cluster_segmentation/exp7/weights/best.pt`).
+
 ## Project Overview
 
 This project aims to automate the identification and segmentation of star clusters in astronomical images, helping astronomers:
@@ -78,12 +90,15 @@ star-cluster-yolo/
 │       └── test/              # Test labels
 ├── src/
 │   ├── train.py               # Training script
-│   ├── predict.py             # Prediction script
+│   ├── predict.py             # Prediction script (also imported by backend)
 │   ├── evaluate.py            # Evaluation script
 │   ├── split_dataset.py       # Dataset splitting script
 │   └── visualize_samples.py   # Visualization script
+├── backend/                   # FastAPI inference API
+├── frontend/                  # React + Vite web UI
+├── docker-compose.yml         # `docker compose up` runs backend + frontend
 ├── requirements.txt           # Python dependencies
-└── README.md                 # This file
+└── README.md                  # This file
 ```
 
 ## Usage
@@ -243,4 +258,4 @@ If you use this project in your research, please cite:
 
 ## Contact
 
-For questions or support, please open an issue on GitHub or contact the maintainers. 
+For questions or support, please open an issue on GitHub or contact the maintainers.
